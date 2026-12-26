@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Aperçu des modèles</title><body style="margin:0;background:#8fa6b8"><script type="module">
+// Outil de contrôle : affiche les niveaux de détail d'un ou plusieurs fichiers. voir.html?f=zone/v/a.glb,zone/v/b.glb
+import * as T from "../lib/three.module.js"; import { GLTFLoader } from "../lib/GLTFLoader.js";
+const q = new URLSearchParams(location.search), F = (q.get("f") || "").split(","), r = new T.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+const s = new T.Scene(), c = new T.PerspectiveCamera(40, innerWidth / innerHeight, .1, 500); s.add(new T.HemisphereLight(0xcfe0ff, 0x4a4a3a, 1.6)); const d = new T.DirectionalLight(0xfff0d8, 2.6); d.position.set(3, 5, 2); s.add(d);
+const sol = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshStandardMaterial({ color: 0x5c6a44 })); sol.rotation.x = -Math.PI / 2; s.add(sol);
+let x = 0, H = 1; const L = new GLTFLoader(), ech = +(q.get("s") || 1);
+for (const f of F) { const g = await L.loadAsync("../" + f); g.scene.traverse((o) => { if (o.isMesh) { o.material.alphaTest = o.material.alphaTest || 0; if (/feuilles/.test(o.name)) { o.material.alphaTest = .4; o.material.side = T.DoubleSide; o.material.transparent = false; } } });
+  const b = new T.Box3().setFromObject(g.scene), w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * ech; H = Math.max(H, b.max.y * ech);
+  const noms = new Set(); g.scene.children.forEach((o) => noms.add(o.name.replace(/\D+/, ""))); const n = [...noms].sort();
+  if (n.length < 2 || !/\d/.test(g.scene.children[0].name)) { g.scene.scale.setScalar(ech); g.scene.position.x = x + w / 2; s.add(g.scene); x += w * 1.1; }
+  else for (const k of n) { const G = new T.Group(); for (const o of [...g.scene.children]) if (o.name.endsWith(k)) G.add(o.clone()); G.scale.setScalar(ech); G.position.x = x + w / 2; s.add(G); x += w * 1.05; } }
+const dist = +(q.get("d") || 0) || Math.max(x * .75, H * 1.6); c.position.set(x / 2 + dist * .25, H * (+(q.get("y") || .55)), dist); c.lookAt(x / 2, H * .5, 0); r.render(s, c); window.pret = true; window.info = r.info.render;
+</script>
