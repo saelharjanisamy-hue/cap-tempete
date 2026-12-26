@@ -1,5 +1,6 @@
 // Lumière et matières communes : même soleil, même brume et mêmes textures pour tout le monde.
 import * as T from "./lib/three.module.js";
+import { TEL } from "./leger.js";
 // SOLEIL : direction de la lumière principale (le soleil le jour, la lune la nuit). Le vecteur est mis à jour par heure().
 export const SOLEIL = new T.Vector3(.62, .6, .42).normalize();
 // Atmosphère partagée par tous les shaders : aSol soleil vrai, aLune, aSolC couleur du soleil, aZen/aHor ciel, aBrume brume, aP = (jour 0..1, densité de brume, nuages, étoiles).
@@ -43,7 +44,7 @@ export const grain = (() => {
     const tr = y >> 5, tx = (x + (tr & 1) * 16) % S, tu = (tx & 31) / 31 - .5, tv = y & 31, tile = (tv < 5 ? 62 + tv * 9 : 112 + tint[130 + tr * 8 + (tx >> 5)] * 36 + (tv - 16) * .8) * (1 - tu * tu * 1.1);
     d[o] = 128 + n * 130 + e; d[o + 1] = brick + n * 60 + e; d[o + 2] = wood + n * 40; d[o + 3] = tile + n * 30;
   }
-  const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = TEL ? 1 : 4; t.needsUpdate = true; return t;
 })();
 // Détail des matières : béton (R), fibres du bois (G), rayures du métal (B), trame du tissu (A).
 export const detail = (() => {
@@ -58,12 +59,12 @@ export const detail = (() => {
     const ray = Math.pow(r2(x, y), 5) * 1.3 + (r1(x, y) - .5) * .35; d[o + 2] = Math.max(0, Math.min(255, (.56 + ray * .5 + (r3(x, y) - .5) * .2) * 255));
     const fx = Math.sin(x * Math.PI / 4), fy = Math.sin(y * Math.PI / 4), tr = ((x >> 3) + (y >> 3)) & 1 ? Math.abs(fx) : Math.abs(fy); d[o + 3] = Math.max(0, Math.min(255, (.3 + tr * .55 + (b3(x, y) - .5) * .25) * 255));
   }
-  const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = TEL ? 1 : 4; t.needsUpdate = true; return t;
 })();
 // Vraies textures (Poly Haven, CC0), 17 couches : 0 enduit, 1 briques, 2 planches, 3 tuiles, 4 béton, 5 tôle, 6 métal peint rouillé, 7 écorce, 8 herbe, 9 roche, 10 sable, 11 asphalte, 12 toile, 13 litière de forêt, 14 terre, 15 pavés, 16 galets.
 // tCol : détail de couleur autour de 1 (valeur² × 2) ; tRel : normale (R, V) et rugosité (B). TEXMOY : couleur moyenne réelle de chaque couche (linéaire).
 export const TEXMOY = [[.3988, .3583, .3455], [.1326, .0725, .048], [.2978, .2223, .1438], [.2821, .0787, .025], [.2633, .2368, .1601], [.0888, .0665, .0482], [.1565, .0451, .0253], [.1012, .0829, .05], [.2745, .2022, .0914], [.1204, .0613, .0323], [.2206, .1692, .1077], [.0918, .0901, .0799], [.0621, .131, .2109], [.2359, .1254, .053], [.4724, .2623, .1282], [.3008, .274, .2299], [.2317, .1948, .1548]];
-const NC = TEXMOY.length, couches = (d, S) => { const t = new T.DataArrayTexture(d, S, S, NC); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = S > 1 ? T.LinearMipmapLinearFilter : T.LinearFilter; t.generateMipmaps = S > 1; t.anisotropy = S > 1 ? 4 : 1; t.needsUpdate = true; return t; };
+const NC = TEXMOY.length, couches = (d, S) => { const t = new T.DataArrayTexture(d, S, S, NC); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = S > 1 ? T.LinearMipmapLinearFilter : T.LinearFilter; t.generateMipmaps = S > 1; t.anisotropy = S > 1 && !TEL ? 4 : 1; t.needsUpdate = true; return t; };
 export const TEX = { tCol: { value: couches(new Uint8Array(4 * NC).fill(180), 1) }, tRel: { value: couches(new Uint8Array(4 * NC).fill(128), 1) }, tOk: { value: 0 } };
 if (typeof Image !== "undefined") {
   const S = matchMedia("(pointer:coarse)").matches ? 256 : 512; let faits = 0;
@@ -90,7 +91,7 @@ const matiere = (vraies) => ({
   vDecl: "attribute float mat;varying float vMat;", vPos: "vMat=mat;", fDecl: "varying float vMat;",
   fColor: `float mt=floor(vMat+.5),mK=.5,mB=0.,mU=0.,mT=0.,mR=.8,mL=-1.,mS=.4;vec2 mN=vec2(0.);vec3 an=abs(vWn);float mP=an.y>max(an.x,an.z)*2.2?0.:an.x>an.z?1.:2.;vec2 tu=mP<.5?vWp.xz:mP<1.5?vWp.zy:vWp.xy;float mD=1.-smoothstep(16.,70.,length(vWp-cameraPosition));
 ${vraies ? "if(tOk>.5){if(mt<.5);else if(mt<1.5){mL=0.;mS=.3;}else if(mt<2.5){mL=1.;mS=.42;}else if(mt<3.5){mL=2.;mS=.45;}else if(mt<4.5){mL=3.;mS=.4;}else if(mt>5.5&&mt<6.5){mL=5.;mS=.6;}else if(mt>7.5&&mt<8.5){mL=4.;mS=.28;}else if(mt>8.5&&mt<9.5){mL=12.;mS=1.6;}else if(mt>9.5&&mt<10.5){mL=6.;mS=.45;}else if(mt>10.5&&mt<11.5){mL=7.;mS=.5;}}" : ""}
-if(mL>-.5){vec3 q=vec3(tu*mS,mL);vec3 ca=texture(tCol,q).rgb,cr=texture(tRel,q).rgb;float sal=texture2D(grain,tu*.023).r;diffuseColor.rgb*=mix(vec3(1.),ca*ca*2.,.35+.65*mD)*(.86+.28*sal);mR=cr.b;mN=cr.rg*2.-1.;mT=1.;if(mt>9.5&&mt<10.5)mU=smoothstep(.5,.3,cr.b);}
+if(mL>-.5){vec3 q=vec3(tu*mS,mL);vec3 ca=texture(tCol,q).rgb,cr=${TEL ? "vec3(.5,.5,.82)" : "texture(tRel,q).rgb"};float sal=texture2D(grain,tu*.023).r;diffuseColor.rgb*=mix(vec3(1.),ca*ca*2.,.35+.65*mD)*(.86+.28*sal);mR=cr.b;mN=cr.rg*2.-1.;mT=1.;if(mt>9.5&&mt<10.5)mU=smoothstep(.5,.3,cr.b);}
 else if(mt>.5&&mt<4.5){vec2 u=tu;if(mt>3.5)u=vec2(an.x>an.z?vWp.z:vWp.x,vWp.y*1.5);else if(mt>2.5)u=an.y>.7?vWp.xz:u;vec4 g=texture2D(grain,u*(mt<1.5?.17:mt<2.5?.42:mt<3.5?.5:.4));float k=mt<1.5?g.r:mt<2.5?g.g:mt<3.5?g.b:g.a;float fin=texture2D(detail,u*(mt<3.5&&mt>2.5?vec2(1.7,.4):vec2(1.3))).r;diffuseColor.rgb*=mix(1.,k*2.,mt<1.5?.5:.72)*(.88+.24*fin);float sal=texture2D(grain,u*.023).r;diffuseColor.rgb*=.86+.28*sal;mK=k+(fin-.5)*.35;mB=mt<1.5?.5:1.3;}
 else if(mt>5.5&&mt<6.5){vec4 d=texture2D(detail,tu*.85);mK=d.b;diffuseColor.rgb*=.84+.3*d.b;mB=.3;}
 else if(mt>7.5&&mt<8.5){vec4 d=texture2D(detail,tu*.27);float g2=texture2D(grain,tu*.029).r,co=texture2D(grain,vec2(tu.x*.5,tu.y*.045)).r;vec2 j=abs(fract(tu/vec2(2.4,1.2))-.5);float jl=smoothstep(.487,.497,max(j.x,j.y));diffuseColor.rgb*=(.74+.52*d.r)*(.8+.4*g2)*(1.-.22*smoothstep(.5,.75,co)*step(an.y,.5))*(1.-.32*jl);mK=d.r-jl*.6;mB=1.;}
@@ -105,7 +106,7 @@ else if(mt>8.5&&mt<9.5)roughnessFactor=.96;
 else if(mt>9.5&&mt<10.5){roughnessFactor=mT>.5?clamp(mR,.25,.9):mix(.5,.36,mU);metalnessFactor=mix(.12,.8,mU);}
 else if(mt>10.5&&mt<11.5)roughnessFactor=mT>.5?clamp(mR,.5,1.):clamp(.86-(mK-.5)*.3,.6,1.);
 if(mt>6.5&&mt<7.5)totalEmissiveRadiance+=diffuseColor.rgb*1.5;`,
-  fNormal: "if(mT>.5){vec3 tU=mP>.5&&mP<1.5?vec3(0.,0.,1.):vec3(1.,0.,0.),tV=mP<.5?vec3(0.,0.,1.):vec3(0.,1.,0.);normal=normalize(normal+mat3(viewMatrix)*(tU*mN.x-tV*mN.y)*(.25+.75*mD)*1.1);}else if(mB>0.&&mD>.01)normal=bosse(normal,-vViewPosition,mK,mB*mD*.035);",
+  fNormal: TEL ? "" : "if(mT>.5){vec3 tU=mP>.5&&mP<1.5?vec3(0.,0.,1.):vec3(1.,0.,0.),tV=mP<.5?vec3(0.,0.,1.):vec3(0.,1.,0.);normal=normalize(normal+mat3(viewMatrix)*(tU*mN.x-tV*mN.y)*(.25+.75*mD)*1.1);}else if(mB>0.&&mD>.01)normal=bosse(normal,-vViewPosition,mK,mB*mD*.035);",
 });
 const MATIERE = matiere(false), MATIERE_DECOR = matiere(true);
 // Pour un modèle GLB déjà texturé (MeshStandardMaterial) : ajoute la brume, le sol mouillé et l'heure du jour. Exemple : gltf.scene.traverse((o) => o.isMesh && habille(o.material)).

@@ -1,3 +1,4 @@
+import { TEL } from "./leger.js";
 // Véhicules à l'écran : carrosseries galbées construites par sections (aucun modèle importé), roues, intérieurs,
 // peinture métallisée, vitres transparentes et cassables, phares, tôle froissée, fumée, trois niveaux de détail.
 import * as T from "./lib/three.module.js";
@@ -246,7 +247,7 @@ export function makeVehicules(scene, J) {
   const verre = vitrage(), matRoue = carrosserie(), objets = new Map(), ZERO = new T.Matrix4().makeScale(0, 0, 0), O = new T.Object3D(), m4 = new T.Matrix4(), m5 = new T.Matrix4(), v3 = new T.Vector3();
   const roues = {}, rouesDe = (type) => roues[type] ||= (() => { const Mo = modele(type), a = new T.InstancedMesh(Mo.roue, matRoue, 24), b = new T.InstancedMesh(Mo.roueSimple, matRoue, 64); for (const m of [a, b]) { m.frustumCulled = false; m.receiveShadow = true; m.count = 0; scene.add(m); } /* pas d'ombre portée pour les roues : celle de la caisse les couvre, et la passe d'ombre coûte trois rendus */ return { a, b }; })();
   // phares : un vrai projecteur pour le véhicule le plus proche allumé, et une nappe de lumière au sol pour tous
-  const spot = new T.SpotLight(0xfff0d2, 0, 55, .46, .55, 1.3); scene.add(spot, spot.target);
+  const spot = new T.SpotLight(0xfff0d2, 0, 55, .46, .55, 1.3); if (!TEL) scene.add(spot, spot.target);
   const nappes = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, uniforms: { aP: ATMOS.aP },
     vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}",
     fragmentShader: "varying vec2 u;uniform vec4 aP;void main(){float x=abs(u.x-.5)*2.,d=1.-u.y;float c=smoothstep(1.,.0,x/(.25+.75*d))*smoothstep(0.,.12,d)*pow(1.-d,1.4);gl_FragColor=vec4(vec3(1.,.93,.78)*c*(.16+.62*(1.-aP.x)),1.);}" }), 10); nappes.frustumCulled = false; nappes.count = 0; scene.add(nappes);
@@ -282,7 +283,7 @@ export function makeVehicules(scene, J) {
       let pres = 0, nn = 0, lum = null;
       for (const [d, c] of tmp) {
         let o = objets.get(c); if (!o) { if (d > 260) continue; objets.set(c, o = cree(c)); }
-        const Ty = c.T, niv = (pres < 3 && d < 42) || c === dedans ? 0 : d < 120 ? 1 : 2; if (!niv) pres++;
+        const Ty = c.T, niv = (TEL ? pres < 1 && d < 14 : pres < 3 && d < 42) || c === dedans ? 0 : d < (TEL ? 55 : 120) ? 1 : 2; if (!niv) pres++;
         if (d > 420) { o.g.visible = false; continue; } o.g.visible = true;
         if (niv !== o.niv) { o.niv = niv; o.lod.forEach((m, i) => { m.visible = i === niv; }); if (o.volant) o.volant.visible = niv === 0; }
         o.vit.forEach((m, i) => { if (m) m.visible = niv === 0 && !(c.vitres & (1 << i)) && !c.dead; });

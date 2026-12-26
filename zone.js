@@ -1,3 +1,4 @@
+import { TEL } from "./leger.js";
 // Zone de référence (Fort-Corail) : de vrais modèles 3D (Poly Haven, CC0) chargés à l'approche, instanciés, masqués de loin.
 // Les collisions sont dans carte.js ; ici, seulement l'affichage. Sans les fichiers (hors ligne au premier lancement), le décor fabriqué par le code reste affiché.
 import * as T from "./lib/three.module.js";
@@ -9,7 +10,7 @@ import { monde } from "./materiau.js";
 // Sur téléphone (écran tactile) ou avec ?tex=512, les images de plus de 512 px sont réduites au chargement : quatre fois moins de mémoire, Safari iOS fermant la page quand elle en prend trop.
 const TEXMAX = (() => { try { const q = new URLSearchParams(location.search).get("tex"); return q ? +q : matchMedia("(pointer: coarse)").matches ? 512 : 4096; } catch (e) { return 4096; } })();
 const reduit = (t) => { const im = t && t.image; if (!im || !im.width || Math.max(im.width, im.height) <= TEXMAX || t.userData.reduit) return t; const k = TEXMAX / Math.max(im.width, im.height), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); if (im.close) im.close(); t.image = c; t.userData.reduit = 1; t.needsUpdate = true; return t; };
-const reduitMat = (m) => { for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "alphaMap", "emissiveMap"]) if (m[k]) reduit(m[k]); };
+const reduitMat = (m) => { if (TEL) for (const k of ["normalMap", "roughnessMap", "metalnessMap", "aoMap"]) if (m[k]) { m[k].dispose(); m[k] = null; if (k === "metalnessMap") m.metalness = Math.min(m.metalness, .3); } for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "alphaMap", "emissiveMap"]) if (m[k]) reduit(m[k]); };
 const FICHIERS = ["kit-murs", "kit-baies", "street_lamp_01", "shrub_03", "fern_02", "flower_gazania", "grass_medium_01", "CoffeeCart_01", "outdoor_table_chair_set_01", "planter_box_01", "metal_trash_can", "fire_hydrant", "utility_box_01", "water_manhole_cover", "concrete_road_barrier", "Barrel_01", "cardboard_box_01", "covered_car", "metal_tool_chest", "potted_plant_02", "CashRegister_01", "Shelf_01", "Sofa_01", "WoodenTable_01", "metal_office_desk", "rollershutter_door", "painted_wooden_bench"];
 const q = new T.Quaternion(), e = new T.Euler(), Mx = (x, y, z, ry = 0, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(new T.Vector3(x, y, z), q.setFromEuler(e.set(0, ry, 0)), new T.Vector3(sx, sy, sz));
 // Attributs en flottants (les fichiers sont quantifiés), matrice du nœud appliquée.

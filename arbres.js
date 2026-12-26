@@ -1,3 +1,4 @@
+import { TEL } from "./leger.js";
 // Arbres de toute l'île : vrais modèles (Poly Haven, CC0, préparés par outils/vegetal.mjs), instanciés.
 // Trois niveaux : détaillé de près, allégé à mi-distance, puis deux plans croisés peints à partir du modèle (au chargement).
 // Les collisions restent dans carte.js. Tant que les fichiers ne sont pas chargés, les arbres fabriqués par le code restent affichés.
@@ -9,7 +10,7 @@ import { monde } from "./materiau.js";
 // Sur téléphone (écran tactile) ou avec ?tex=512, les images de plus de 512 px sont réduites au chargement : quatre fois moins de mémoire, Safari iOS fermant la page quand elle en prend trop.
 const TEXMAX = (() => { try { const q = new URLSearchParams(location.search).get("tex"); return q ? +q : matchMedia("(pointer: coarse)").matches ? 512 : 4096; } catch (e) { return 4096; } })();
 const reduit = (t) => { const im = t && t.image; if (!im || !im.width || Math.max(im.width, im.height) <= TEXMAX || t.userData.reduit) return t; const k = TEXMAX / Math.max(im.width, im.height), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); if (im.close) im.close(); t.image = c; t.userData.reduit = 1; t.needsUpdate = true; return t; };
-const reduitMat = (m) => { for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "alphaMap", "emissiveMap"]) if (m[k]) reduit(m[k]); };
+const reduitMat = (m) => { if (TEL) for (const k of ["normalMap", "roughnessMap", "metalnessMap", "aoMap"]) if (m[k]) { m[k].dispose(); m[k] = null; if (k === "metalnessMap") m.metalness = Math.min(m.metalness, .3); } for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "alphaMap", "emissiveMap"]) if (m[k]) reduit(m[k]); };
 // essence de carte.js → variantes [fichier, échelle, poids]
 const ESS = {
   1: [["jeune", 1.55, .45], ["feuillu2", 1.55, .3], ["feuillu1", 1.75, .25]],

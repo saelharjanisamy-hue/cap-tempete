@@ -1,3 +1,4 @@
+import { TEL } from "./leger.js";
 // L'île affichée : sol, mer, ville, végétation, ciel.
 import * as T from "./lib/three.module.js";
 import { height, HALF, CELL, N, TX, TZ, ROAD, ROUTES, BLOCKS, boxes, rounds, objets, buissons, rng, QG, SENTIERS, LIEUX, BATIS, ZONE, details } from "./carte.js";
@@ -216,8 +217,8 @@ if(n.y<0.)c=mix(c,aBrume*.5,min(1.,-n.y*5.));gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`;
   const g = new T.SphereGeometry(50, 40, 20), mat = (sol) => new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { soleil: { value: sol }, temps, grain: { value: grain }, ...ATMOS }, vertexShader: vs, fragmentShader: fs });
-  const dome = new T.Mesh(g, mat(1)); dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
-  const s = new T.Scene(); s.add(new T.Mesh(g, mat(0))); const pm = new T.PMREMGenerator(renderer); let cible = null;
+  const dome = new T.Mesh(g, mat(1)); dome.frustumCulled = false; dome.renderOrder = TEL ? 10 : -10; scene.add(dome);
+  if (TEL) return () => {}; const s = new T.Scene(); s.add(new T.Mesh(g, mat(0))); const pm = new T.PMREMGenerator(renderer); let cible = null;
   return () => { const tm = renderer.toneMapping; renderer.toneMapping = T.NoToneMapping; const n = pm.fromScene(s, .03, .1, 100, { size: 96 }); renderer.toneMapping = tm; scene.environment = n.texture; cible?.dispose(); cible = n; };
 }
 function mer(scene, uniforms) {
@@ -237,7 +238,7 @@ float al=mix(.5,.94,smoothstep(0.,2.4,dp));al=max(max(al,f),ec);c=air(c,w);gl_Fr
 }
 
 export function makeDecor(scene, renderer, M) {
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), [b, h] = base(), monde1 = peindre(b, 2048, -HALF, -HALF, 2 * HALF, false), fin = peindre(b, 2048, ...VILLE, false), mq = peindre(h, 1024, -HALF, -HALF, 2 * HALF, true);
+  const aniso = Math.min(TEL ? 2 : 8, renderer.capabilities.getMaxAnisotropy()), [b, h] = base(), monde1 = peindre(b, 2048, -HALF, -HALF, 2 * HALF, false), fin = peindre(b, 2048, ...VILLE, false), mq = peindre(h, 1024, -HALF, -HALF, 2 * HALF, true);
   const S = 512, hd = new Uint16Array(S * S); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) hd[j * S + i] = T.DataUtils.toHalfFloat(height((i + .5) / S * 2 * HALF - HALF, (j + .5) / S * 2 * HALF - HALF)); const ht = new T.DataTexture(hd, S, S, T.RedFormat, T.HalfFloatType); ht.magFilter = ht.minFilter = T.LinearFilter; ht.needsUpdate = true;
   const U = { hauteur: { value: ht }, masque: { value: toile(mq, false, 1) }, sol: { value: toile(monde1, true, aniso) }, fin: { value: toile(fin, true, aniso) }, oeil: { value: new T.Vector2() } };
   const g = new T.PlaneGeometry(2 * HALF, 2 * HALF, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i))); g.computeVertexNormals();
@@ -249,8 +250,8 @@ vec3 N=normalize(vWn);float pente=1.-N.y,dur=max(k.g,k.b),pave=k.g*k.b,route=k.g
 float wRoc=smoothstep(.12,.28,pente+(b-.5)*.08)*(1.-dur),wSab=(1.-smoothstep(1.,2.4,vWp.y+(b-.5)*.8))*(1.-dur),wGal=1.-smoothstep(-1.,-.15,vWp.y),wFor=clamp(texture2D(zones,u).r*1.3,0.,1.)*(1.-dur)*(1.-wSab);
 c*=1.+(b-.5)*.5;c*=.86+.3*b2;c=mix(c,vec3(.2,.125,.062)*(.7+.6*b),wFor*.5*(1.-wRoc));c=mix(c,vec3(.33,.3,.26)*(.7+.6*b),wGal*.75);c=mix(c,vec3(.36,.33,.3)*(.75+.5*b),wRoc*.35);
 if(route>.3){float lum=dot(c,vec3(.33));float us=texture2D(grain,vWp.xz*.55).g;c=mix(c,vec3(.085,.088,.094),smoothstep(.2,.4,lum)*smoothstep(.42,.72,us)*.8);}
-if(tOk>.5&&pr>.01){vec2 p=vWp.xz;vec3 q=vec3(p*.27,14.),ca=texture(tCol,q).rgb,cr=texture(tRel,q).rgb,a2,r2;
-#define COUCHE(w,qq) if((w)>.02){q=qq;a2=texture(tCol,q).rgb;r2=texture(tRel,q).rgb;ca=mix(ca,a2,w);cr=mix(cr,r2,w);}
+if(tOk>.5&&pr>.01){vec2 p=vWp.xz;vec3 q=vec3(p*.27,14.),ca=texture(tCol,q).rgb,cr=${TEL ? "vec3(.5,.5,.9)" : "texture(tRel,q).rgb"},a2,r2;
+#define COUCHE(w,qq) if((w)>.02){q=qq;a2=texture(tCol,q).rgb;ca=mix(ca,a2,w);${TEL ? "" : "r2=texture(tRel,q).rgb;cr=mix(cr,r2,w);"}}
 COUCHE(k.r*(1.-dur),vec3(p*.33,8.))
 COUCHE(wFor*.8,vec3(p*.24,13.))
 COUCHE(wSab,vec3(p*.3,10.))
