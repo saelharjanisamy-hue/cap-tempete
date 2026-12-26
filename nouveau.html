@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cap Tempête : mise à jour</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101a30;color:#fff;font:600 18px/1.5 system-ui;text-align:center}a{color:#ffc62e}</style></head>
+<body><p id="m">Mise à jour du jeu…</p><script>
+// Efface l'ancienne version enregistrée (pas la progression), puis ouvre la nouvelle.
+(async () => {
+  try {
+    if ("serviceWorker" in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    if ("caches" in window) for (const n of await caches.keys()) if (n.startsWith("cap-")) await caches.delete(n);
+    location.replace("./?maj=" + Date.now());
+  } catch (e) { document.getElementById("m").innerHTML = "La mise à jour a échoué. <a href='./'>Ouvrir le jeu</a>"; }
+})();
+</script></body></html>
