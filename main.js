@@ -204,6 +204,10 @@ function events() {
   } g.ev.length = 0;
 }
 
+/* ---------- Pannes : affichées à l'écran, pour ne jamais laisser un jeu sans image et sans explication ---------- */
+{ let vu = false; const panne = (x) => { if (vu) return; vu = true; const d = document.createElement("div"); d.textContent = x; d.style.cssText = "position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:99;max-width:80vw;padding:6px 12px;background:#7a1420ee;color:#fff;font:600 12px/1.35 system-ui;border-radius:6px;pointer-events:none"; document.body.append(d); };
+  addEventListener("error", (e) => { if (e.message) panne(`Panne : ${e.message} (${(e.filename || "").split("/").pop()}:${e.lineno || 0})`); }); $("vue").addEventListener("webglcontextlost", (e) => { e.preventDefault(); panne("L'iPhone a coupé la 3D, faute de mémoire. Ferme les autres onglets puis relance le jeu en image « Légère »."); }); }
+
 /* ---------- Boucle ---------- */
 let last = 0, frames = 0, since = 0, warm = 0; const STEP = 1 / 60; let acc = 0, pend = null;
 function loop(now) {
@@ -223,5 +227,5 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { pau
 labels(); modeUI(); view.surCoupe = fondu; record(); show("menu"); $("charge").remove(); requestAnimationFrame((n) => { last = n; loop(n); });
 // Hors connexion : seulement sur sa propre adresse, pas dans l'aperçu.
 const cadre = (() => { try { return self !== top; } catch { return true; } })(), etat = () => { $("etat").textContent = cadre ? "" : offline !== "oui" ? "Enregistrement du jeu dans le téléphone…" : installed() ? "Prêt sans internet." : "Prêt sans internet. Pour l'installer : bouton Partager, puis « Sur l'écran d'accueil »."; };
-if (!cadre && "serviceWorker" in navigator) { etat(); navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready).then(() => { offline = "oui"; etat(); navigator.storage?.persist?.(); }).catch(() => { offline = "non"; $("etat").textContent = "Le jeu n'a pas pu être enregistré : il faut internet pour jouer."; }); } else offline = "non, aperçu privé";
+if (!cadre && "serviceWorker" in navigator) { etat(); if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", () => { if (screen === "menu") location.reload(); }, { once: true }); /* nouvelle version prête : on l'ouvre tout de suite, jamais en pleine partie */ navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready).then(() => { offline = "oui"; etat(); navigator.storage?.persist?.(); }).catch(() => { offline = "non"; $("etat").textContent = "Le jeu n'a pas pu être enregistré : il faut internet pour jouer."; }); } else offline = "non, aperçu privé";
 if (new URLSearchParams(location.search).has("essai")) window.essai = { sol: height, get g() { return g; }, get screen() { return screen; }, view, get fps() { return fps; }, son: { joues, actifs, charges, surface, play } };
