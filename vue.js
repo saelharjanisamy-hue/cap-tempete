@@ -44,7 +44,7 @@ function aile() { // parapente : caissons gonflés, suspentes
 }
 
 // La pioche (les armes à feu sont dessinées dans armesvue.js).
-function atelier() {
+export function atelier() {
   const pio = new Amas().box(0, .02, -.3, .04, .045, .78, 0x8a5a33, { mat: 1 }).box(0, .02, .02, .05, .055, .16, 0x20242e).box(0, .02, -.66, .07, .09, .1, 0x3b414e, { mat: 6 }).box(0, .16, -.66, .05, .22, .07, 0xaab3c5, { mat: 6, rx: .12 }).box(0, -.12, -.66, .05, .22, .07, 0xaab3c5, { mat: 6, rx: -.12 }).box(0, .29, -.645, .032, .1, .045, 0xdfe6f0, { mat: 6, rx: .3 }).box(0, -.25, -.645, .032, .1, .045, 0xdfe6f0, { mat: 6, rx: -.3 }).box(0, .02, -.58, .06, .06, .03, 0xffc62e);
   return { pioche: pio.geometry() };
 }
